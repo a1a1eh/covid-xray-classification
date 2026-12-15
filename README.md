@@ -58,7 +58,7 @@ pip install -r requirements.txt
 streamlit run app/streamlit_app.py
 ```
 
-The dataset and trained models are not in the repository because of their size. Without them, the app shows all results and figures, but not the training curves or the demo. To use those, download the dataset into `data/` and put the models into `models/`.
+The dataset and trained models are not in the repository because of their size, so the demo page does not work from a clone. All other pages, including the training curves (`models/*_history.json`), work without them.
 
 ## Report
 
