@@ -1,0 +1,19 @@
+# Local environment for 01_eda, 02_preprocessing and 03_baseline (Python 3.14)
+numpy==2.5.4
+pandas==3.1.0
+scipy==1.18.1
+scikit-learn==1.9.1
+matplotlib==3.11.2
+seaborn==0.13.2
+pillow==13.0.0
+openpyxl==3.1.5
+tensorflow==2.22.0rc1
+keras-nightly==3.16.0.dev2026111903
+ipykernel==7.4.0
+
+# Streamlit app (app/streamlit_app.py)
+streamlit==1.65.0
+plotly==7.2.0
+
+# 04_cnn to 09_final_evaluation ran on Kaggle (GPU T4 x2, Kaggle's latest Python image)
+# with tensorflow 2.21.0 and keras 3.13.2 (printed in 09_final_evaluation).

@@ -222,3 +222,14 @@ __marimo__/
 data/
 
 metadata_clean.csv
+
+# Model files and TensorBoard logs from Kaggle runs
+logs/
+models/
+
+# Local working folders and large files (not part of the project)
+_to_delete/
+_report_figs/
+notebooks/trash/
+*.zip
+*.docx
