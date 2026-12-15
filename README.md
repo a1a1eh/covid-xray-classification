@@ -19,7 +19,7 @@ Lung_Opacity and Viral Pneumonia each have a Normal class from the same source a
 
 - Corrected wrong source labels in the metadata and removed 282 duplicate images (20,883 left).
 - Five inputs per image: box around the lungs (main), lungs only, whole image, and two controls with the lungs or the whole box blacked out.
-- Stratified 70/15/15 split. Augmentation: small rotations, zoom-out and brightness changes.
+- Stratified 70/15/15 split, stratified by class and source. Augmentation: small rotations, zoom-out and brightness changes.
 - Models: logistic regression baseline, a small CNN, and DenseNet121 transfer learning.
 - Evaluation: macro F1 with 95% bootstrap confidence intervals, errors per source group, controls, Grad-CAM.
 
@@ -36,7 +36,6 @@ Lung_Opacity and Viral Pneumonia each have a Normal class from the same source a
 
 ![Loss and validation macro F1 per epoch for the six neural networks](figures/training_curves.png)
 
-The small CNN has its own axis scale.
 
 ## Repository
 
