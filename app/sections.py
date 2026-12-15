@@ -36,7 +36,7 @@ def introduction():
 
     st.subheader("Context")
     st.markdown(
-        "- Chest X-rays are fast, cheap and everywhere; during COVID-19, automatic triage was proposed to relieve radiology.\n"
+        "- Chest X-rays are fast, cheap and available almost everywhere; during COVID-19, many groups trained models to detect COVID on them automatically.\n"
         "- Hundreds of papers reported **95 to 99% accuracy** in detecting COVID on public chest X-ray collections.\n"
         "- Later work showed many such models learn **shortcuts**: hospital markers, text, positioning, age."
     )
@@ -61,7 +61,7 @@ def data():
                 "no age, sex or patient ID.")
 
     counts = pd.DataFrame({"images": [10192, 6012, 3616, 1345],
-                           "source collections": ["RSNA, Kermany (children)", "RSNA", "six COVID collections", "Kermany (children)"]},
+                           "source collections": ["RSNA, Kermany (children)*", "RSNA", "six COVID collections", "Kermany (children)*"]},
                           index=["Normal", "Lung_Opacity", "COVID", "Viral Pneumonia"])
     c1, c2 = st.columns([1, 1.2])
     with c1:
@@ -71,26 +71,28 @@ def data():
         st.plotly_chart(fig, width="stretch")
     with c2:
         st.dataframe(counts.loc[["Viral Pneumonia", "Lung_Opacity", "Normal", "COVID"]], width="stretch")
-        st.markdown("**Class and source are mixed up:** Lung_Opacity comes only from RSNA, Viral Pneumonia only from "
-                    "Kermany (young children), COVID only from six COVID collections; Normal comes from RSNA and Kermany. "
-                    "Lung_Opacity and Viral Pneumonia each have a Normal class from the same source as a control; COVID has none, "
-                    "so COVID is the class where a model can most easily learn the source instead of the disease.")
+        st.markdown("Lung_Opacity and Viral Pneumonia each have a Normal class from the same source as a control. "
+                    "COVID has none, so it is the class where a model can most easily learn the source instead of the disease.")
+        st.caption("\\* Kermany comes from a children's hospital (patients aged 1 to 5; Kermany et al., 2018). "
+                   "Its images are easy to tell apart by eye: a child's body shape, with the chest filling more of the image, "
+                   "and arms raised.")
 
     st.subheader("Finding 1: some source labels in the metadata are wrong")
     t1, t2 = st.tabs(["Normal: children labelled as RSNA", "COVID: Hannover images labelled as BIMCV"])
     with t1:
         st.image(core.asset("normal_boundaries.png"), width="stretch")
-        st.caption("Normal-63 to 1403 are young children, although the metadata labels them RSNA; the 'Kermany' range holds adults. Both ranges have 1,341 images.")
+        st.caption("Normal-63 to 1403 are Kermany images (young children), but the metadata labels them RSNA (adults), "
+                   "and the other way round for Normal-8852 to 10192.")
     with t2:
         st.image(core.asset("ml_workgroup_matches.png"), width="stretch")
-        st.caption("I downloaded the original ML Workgroup repository (Hannover, 243 images) and matched it to the dataset: the copies are labelled BIMCV.")
+        st.caption("I downloaded the original ML Workgroup repository (Hannover, 243 images) and matched it to the dataset: these images are incorrectly labelled BIMCV.")
     st.markdown("➜ I relabelled the Normal images and merged the six COVID collections into **'COVID sources (mixed)'**.")
 
     st.subheader("Finding 2: every source leaves visible marks")
     c1, c2 = st.columns(2)
     with c1:
         st.image(core.asset("group_samples.png"), width="stretch")
-        st.caption("Average and random images per group. Kermany children: smaller chests, arms raised, often an 'R' marker.")
+        st.caption("Average and random images per group. Kermany children: a child's body shape, the chest filling more of the image, arms raised.")
     with c2:
         st.image(core.asset("brightness_by_collection.png"), width="stretch")
         st.caption("Brightness outside the lungs differs by source; COVID images are the brightest there (a source cue).")
@@ -137,7 +139,8 @@ def preprocessing():
 
     st.subheader("One X-ray, five inputs")
     if not core.data_available():
-        st.warning("Dataset not found in data/COVID-19_Radiography_Dataset.")
+        st.image(core.asset("five_inputs_example.png"), width="stretch")
+        st.caption("Example image (the dataset is not included in the repository)")
         return
     splits = core.load_splits()
     test = splits[splits["split"] == "test"]
@@ -177,11 +180,10 @@ def modeling():
             "- **Baselines**: majority class 0.16; logistic regression with class weights on 32 × 32 thumbnails: box 0.73, whole image 0.69, lungs only 0.65.\n"
             "- **Small CNN** from scratch: 4 conv blocks, 390k parameters, 0.89.\n"
             "- **DenseNet121, transfer learning**: pretrained on ImageNet, two phases: head (lr 1e-3), then all layers except batch norm (lr 1e-5): **0.93**.\n"
-            "- Fine-tuning all layers mattered most: 0.79 head only → 0.87 last block → 0.93.\n"
+            "- Fine-tuning all layers mattered most: 0.79 head only → 0.87 last block → 0.93 all layers.\n"
             "- Run-to-run variation: the main model trained again with seeds 1 and 2 reaches 0.93 both times "
             "(SD 0.002); the other models were trained once."
         )
-        st.caption("Bagging and boosting: not used. Tree ensembles on raw pixels ignore spatial structure; time went into shortcut controls.")
 
     st.subheader("Training curves")
     c1, c2 = st.columns([1, 3])
@@ -213,7 +215,7 @@ def modeling():
 def results():
     st.header("Results on the test set (3,133 images)")
     c1, _ = st.columns([1, 3])
-    c1.metric("Main model macro F1", "0.93", "validation 0.93", delta_color="off")
+    c1.metric("Main model macro F1", "0.93")
 
     c1, c2 = st.columns(2)
     with c1:
@@ -246,8 +248,13 @@ def interpretation():
     st.markdown("The scores point one way: **the models rely heavily on the image source.**")
 
     st.subheader("1 · Errors follow the sources")
-    st.dataframe(R.ERRORS_BY_GROUP, width="stretch")
+    errors = R.ERRORS_BY_GROUP.style.apply(
+        lambda row: ["font-weight: bold" if row.name == "Total" and col not in ("images", "correct", "errors") else ""
+                     for col in row.index], axis=1)
+    st.dataframe(errors, width="stretch")
     st.caption("Main model (box), errors per true source group, validation set.")
+    st.markdown("- Most errors stay within one source (**61%**) or fall between COVID and RSNA (**37%**); "
+                "children and adults are almost never confused (**3%**).")
 
     st.subheader("2 · Controls without the lungs or the box")
     c1, c2, c3 = st.columns(3)
@@ -273,7 +280,7 @@ def interpretation():
         st.markdown("**On the same image, two models agree only weakly** (0.27 and 0.32, against 0.11 and 0.13 "
                     "for a random image). Grad-CAM shows where the models look, not why.")
         agreement = R.GRADCAM_AGREEMENT.style.format("{:.2f}").apply(
-            lambda row: ["font-weight: bold; background-color: #fff3b0" if row.name == "All images" else "" for _ in row],
+            lambda row: ["font-weight: bold" if row.name == "All images" else "" for _ in row],
             axis=1)
         st.dataframe(agreement, width="stretch")
         st.caption("Median Spearman correlation of the 7 × 7 maps, images where both models predict the same class.")
@@ -283,17 +290,19 @@ def interpretation():
 
 # ---------------------------------------------------------------- 7. Demo
 def demo():
+    missing = [f for f, _ in core.DEMO_MODELS.values() if not (core.MODELS_DIR / f).exists()]
+    if missing or not core.data_available():
+        st.header("Demo: prediction and Grad-CAM")
+        st.markdown("One **test** image per class, with the prediction of the main model (box) and Grad-CAM, which shows "
+                    "where the model looked for its predicted class.")
+        st.image(core.asset("demo_example.png"), width="stretch")
+        st.caption("Example output of the demo (the models are not included in the repository). "
+                   "Orange bar = true class. White outline = lungs.")
+        return
+
     st.header("Demo: same X-ray, different inputs")
     st.markdown("Pick a **test** image (never used in training or model choice). Each model predicts live, and Grad-CAM shows "
                 "where it looked for its predicted class. Nothing is retrained.")
-    if not core.data_available():
-        st.warning("Dataset not found in data/COVID-19_Radiography_Dataset.")
-        return
-    missing = [f for f, _ in core.DEMO_MODELS.values() if not (core.MODELS_DIR / f).exists()]
-    if missing:
-        st.warning("Missing model files in models/: " + ", ".join(missing))
-        return
-
     test = core.load_splits()
     test = test[test["split"] == "test"]
 
@@ -350,7 +359,9 @@ def conclusion():
     with c1:
         st.subheader("What I showed")
         st.markdown(
-            "- A DenseNet121 reaches **0.93 macro F1** on a held-out test set (whole image: 0.95), in the range of published work.\n"
+            "- A DenseNet121 reaches **0.93 macro F1** on a held-out test set.\n"
+            "- On the whole image, as in most published work, it reaches 0.95 macro F1 and 0.95 accuracy, "
+            "in the range of published results (93 to 97% accuracy).\n"
             "- But models without the lungs or without the box still reach **0.93** and **0.89** (validation; whole image 0.96): "
             "the classes are separable by source, age and markers.\n"
             "- The dataset has **wrong source labels** and **duplicate images**. Neither is mentioned on Kaggle, "

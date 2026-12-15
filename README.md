@@ -32,6 +32,12 @@ Lung_Opacity and Viral Pneumonia each have a Normal class from the same source a
 
 **Main message:** a high score on a public chest X-ray collection can be misleading. Unless the data, the sources and the model's behaviour are checked from several angles, it does not show that a model detects the disease.
 
+## Training curves
+
+![Loss and validation macro F1 per epoch for the six neural networks](figures/training_curves.png)
+
+The small CNN has its own axis scale.
+
 ## Repository
 
 | Path | Content |
@@ -58,7 +64,7 @@ pip install -r requirements.txt
 streamlit run app/streamlit_app.py
 ```
 
-The dataset and trained models are not in the repository because of their size, so the demo page does not work from a clone. All other pages, including the training curves (`models/*_history.json`), work without them.
+The dataset and trained models are not in the repository because of their size, so the demo and the example images do not work from a clone.
 
 ## Report
 
