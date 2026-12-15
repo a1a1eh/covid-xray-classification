@@ -67,4 +67,4 @@ The dataset and trained models are not in the repository because of their size, 
 
 ## Report
 
-[COVID-19 Chest X-ray Classification Final Report.pdf](COVID-19%20Chest%20X-ray%20Classification%20Final%20Report.pdf)
+[COVID-19 Chest X-ray Classification Final Report.pdf](Final_Report.pdf)
